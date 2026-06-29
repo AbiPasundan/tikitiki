@@ -1,5 +1,13 @@
 package config
 
+import (
+	"os"
+	"path/filepath"
+)
+
+const appDirName = "typing-test"
+const configFileName = "config.json"
+
 // ThemeName identifies a visual color theme for the TUI.
 type ThemeName string
 
@@ -38,4 +46,22 @@ func DefaultConfig() Config {
 		DefaultTime:  30,
 		DefaultWords: 25,
 	}
+}
+
+// Dir returns the application configuration directory path.
+func Dir() (string, error) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, appDirName), nil
+}
+
+// Path returns the full path to config.json inside the app config directory.
+func Path() (string, error) {
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, configFileName), nil
 }
