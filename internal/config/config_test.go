@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -43,5 +44,19 @@ func TestSaveAndLoadFrom(t *testing.T) {
 	got := LoadFrom(path)
 	if got != want {
 		t.Fatalf("loaded config %+v != want %+v", got, want)
+	}
+}
+
+func TestLoadCorruptedFallsBackToDefault(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, []byte("{not valid json"), 0o644); err != nil {
+		t.Fatalf("write corrupt file: %v", err)
+	}
+
+	got := LoadFrom(path)
+	want := DefaultConfig()
+	if got != want {
+		t.Fatalf("expected default config on corrupt file, got %+v", got)
 	}
 }
