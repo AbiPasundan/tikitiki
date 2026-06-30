@@ -1,8 +1,10 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 )
 
 const appDirName = "typing-test"
@@ -64,4 +66,51 @@ func Path() (string, error) {
 		return "", err
 	}
 	return filepath.Join(dir, configFileName), nil
+}
+
+// Load reads config from the default path, falling back to DefaultConfig on
+// missing or corrupted files so startup never fails.
+func Load() Config {
+	path, err := Path()
+	if err != nil {
+		return DefaultConfig()
+	}
+	return LoadFrom(path)
+}
+
+// LoadFrom reads config from a specific file path, returning DefaultConfig on error.
+func LoadFrom(path string) Config {
+	cfg := DefaultConfig()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return cfg
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return DefaultConfig()
+	}
+	return sanitize(cfg)
+}
+
+func sanitize(cfg Config) Config {
+	def := DefaultConfig()
+	if !isValidTheme(cfg.Theme) {
+		cfg.Theme = def.Theme
+	}
+	if cfg.DefaultLang == "" {
+		cfg.DefaultLang = def.DefaultLang
+	}
+	if cfg.DefaultMode != "time" && cfg.DefaultMode != "words" {
+		cfg.DefaultMode = def.DefaultMode
+	}
+	if cfg.DefaultTime <= 0 {
+		cfg.DefaultTime = def.DefaultTime
+	}
+	if cfg.DefaultWords <= 0 {
+		cfg.DefaultWords = def.DefaultWords
+	}
+	return cfg
+}
+
+func isValidTheme(t ThemeName) bool {
+	return slices.Contains(AvailableThemes, t)
 }
