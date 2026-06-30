@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -114,3 +115,38 @@ func sanitize(cfg Config) Config {
 func isValidTheme(t ThemeName) bool {
 	return slices.Contains(AvailableThemes, t)
 }
+
+// Save writes cfg to the default config.json path.
+func Save(cfg Config) error {
+	path, err := Path()
+	if err != nil {
+		return err
+	}
+	return SaveTo(path, cfg)
+}
+
+// SaveTo writes cfg as indented JSON to the specified path.
+func SaveTo(path string, cfg Config) error {
+	cfg = sanitize(cfg)
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
+func NextTheme(current ThemeName) ThemeName {
+	for i, t := range AvailableThemes {
+		if t == current {
+			return AvailableThemes[(i+1)%len(AvailableThemes)]
+		}
+	}
+	return ThemeDefault
+}
+
+// ErrInvalidConfig indicates an invalid config path or payload.
+var ErrInvalidConfig = errors.New("invalid config")
