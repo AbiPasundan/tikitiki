@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"time"
@@ -38,4 +39,27 @@ func HistoryPath() (string, error) {
 		return "", err
 	}
 	return filepath.Join(base, appDirName, historyFileName), nil
+}
+
+// Load reads history from the default path, returning an empty slice on
+// missing or corrupted files.
+func Load() []Record {
+	path, err := HistoryPath()
+	if err != nil {
+		return nil
+	}
+	return LoadFrom(path)
+}
+
+// LoadFrom reads history from path, returning nil if missing or invalid JSON.
+func LoadFrom(path string) []Record {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var records []Record
+	if err := json.Unmarshal(data, &records); err != nil {
+		return nil
+	}
+	return records
 }
