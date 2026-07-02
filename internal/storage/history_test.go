@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -67,5 +68,16 @@ func TestSaveAndSummarizeHistory(t *testing.T) {
 	}
 	if len(summary.Recent) != 2 || summary.Recent[0].WPM != 78 || summary.Recent[1].WPM != 60 {
 		t.Fatalf("expected recent newest-first [78, 60], got %+v", summary.Recent)
+	}
+}
+
+func TestCorruptedHistoryDoesNotCrash(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "history.json")
+	if err := os.WriteFile(path, []byte("corrupted{{{"), 0o644); err != nil {
+		t.Fatalf("write corrupt file: %v", err)
+	}
+	if got := LoadFrom(path); len(got) != 0 {
+		t.Fatalf("expected empty slice on corrupted file, got %d", len(got))
 	}
 }
