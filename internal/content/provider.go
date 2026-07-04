@@ -77,3 +77,16 @@ func IsCodeLanguage(lang string) bool {
 	}
 	return false
 }
+
+// Generate creates typing text using the appropriate provider for opts.Language.
+func Generate(opts Options) (string, error) {
+	norm, err := NormalizeLanguage(opts.Language)
+	if err != nil {
+		return "", err
+	}
+	opts.Language = norm
+	if IsCodeLanguage(norm) {
+		return NewSnippetProvider().Generate(opts)
+	}
+	return NewWordProvider().Generate(opts)
+}
