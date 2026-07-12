@@ -446,9 +446,9 @@ func (m MenuModel) renderPlay() string {
 		b.WriteString(m.styles.Badge.Render("Code Snippet (Multi-line)"))
 		b.WriteString("\n\n")
 
-		indentState := "Nonaktif"
+		indentState := "Non Active"
 		if m.cfg.AutoIndent {
-			indentState = "Aktif"
+			indentState = "Active"
 		}
 		b.WriteString("  ")
 		b.WriteString(m.styles.Label.Width(12).Render("Auto-Indent"))
@@ -530,9 +530,9 @@ func (m MenuModel) renderSettings() string {
 	b.WriteString(m.styles.Title.Render("Settings"))
 	b.WriteString("\n\n")
 
-	indentStr := "Nonaktif"
+	indentStr := "Non Active"
 	if m.cfg.AutoIndent {
-		indentStr = "Aktif"
+		indentStr = "Active"
 	}
 	defModeStr := "time"
 	defValStr := fmt.Sprintf("%ds", m.cfg.DefaultTime)

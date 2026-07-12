@@ -77,7 +77,7 @@ func (m ResultModel) View() string {
 			m.styles.Value.Render(fmt.Sprintf("%.1f", m.metrics.RawWPM)),
 	)
 	accBox := m.styles.StatBox.Render(
-		m.styles.Muted.Render("Akurasi") + "\n" +
+		m.styles.Muted.Render("Accuracy") + "\n" +
 			m.styles.Value.Render(fmt.Sprintf("%.1f%%", m.metrics.Accuracy)),
 	)
 	b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, wpmBox, "  ", rawBox, "  ", accBox))
