@@ -1,0 +1,7 @@
+func reverse(items []string) []string {
+	out := make([]string, len(items))
+	for i, v := range items {
+		out[len(items)-1-i] = v
+	}
+	return out
+}
