@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 )
 
 const appDirName = "typing-test"
@@ -32,6 +34,7 @@ var AvailableThemes = []ThemeName{
 // Config stores persistent user preferences for the typing test app.
 type Config struct {
 	Theme        ThemeName `json:"theme"`
+	UILang       string    `json:"ui_lang"`
 	AutoIndent   bool      `json:"auto_indent"`
 	DefaultLang  string    `json:"default_lang"`
 	DefaultMode  string    `json:"default_mode"`  // "time" or "words" (for words languages); snippets always use full snippet
@@ -43,6 +46,7 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		Theme:        ThemeDefault,
+		UILang:       i18n.LangEN,
 		AutoIndent:   true,
 		DefaultLang:  "en",
 		DefaultMode:  "time",
@@ -96,6 +100,9 @@ func sanitize(cfg Config) Config {
 	def := DefaultConfig()
 	if !isValidTheme(cfg.Theme) {
 		cfg.Theme = def.Theme
+	}
+	if !i18n.IsSupported(cfg.UILang) {
+		cfg.UILang = i18n.Normalize(cfg.UILang)
 	}
 	if cfg.DefaultLang == "" {
 		cfg.DefaultLang = def.DefaultLang
