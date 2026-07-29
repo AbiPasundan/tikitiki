@@ -11,6 +11,9 @@ func TestDefaultAndCycleTheme(t *testing.T) {
 	if cfg.Theme != ThemeDefault {
 		t.Fatalf("expected default theme %q, got %q", ThemeDefault, cfg.Theme)
 	}
+	if cfg.UILang != "en" {
+		t.Fatalf("expected default UILang %q, got %q", "en", cfg.UILang)
+	}
 	if !cfg.AutoIndent {
 		t.Fatalf("expected AutoIndent to default to true")
 	}
@@ -31,6 +34,7 @@ func TestSaveAndLoadFrom(t *testing.T) {
 
 	want := Config{
 		Theme:        ThemeGruvbox,
+		UILang:       "id",
 		AutoIndent:   false,
 		DefaultLang:  "go",
 		DefaultMode:  "words",
@@ -58,5 +62,17 @@ func TestLoadCorruptedFallsBackToDefault(t *testing.T) {
 	want := DefaultConfig()
 	if got != want {
 		t.Fatalf("expected default config on corrupt file, got %+v", got)
+	}
+}
+
+func TestInvalidUILangFallsBackToEnglish(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, []byte(`{"ui_lang":"fr"}`), 0o644); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	got := LoadFrom(path)
+	if got.UILang != "en" {
+		t.Fatalf("expected fallback UILang 'en', got %q", got.UILang)
 	}
 }
