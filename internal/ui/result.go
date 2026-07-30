@@ -6,6 +6,7 @@ import (
 
 	"github.com/AbiPasundan/tikitiki/internal/content"
 	"github.com/AbiPasundan/tikitiki/internal/engine"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -61,45 +62,45 @@ func (m ResultModel) Update(msg tea.Msg) (ResultModel, tea.Cmd) {
 func (m ResultModel) View() string {
 	var b strings.Builder
 
-	titleLine := m.styles.Title.Render("Test Result")
+	titleLine := m.styles.Title.Render(i18n.T("result.title"))
 	if m.isNewBest {
-		titleLine += "   " + m.styles.BestBadge.Render("★ PERSONAL BEST!")
+		titleLine += "   " + m.styles.BestBadge.Render(i18n.T("result.personal_best"))
 	}
 	b.WriteString(titleLine)
 	b.WriteString("\n\n")
 
 	wpmBox := m.styles.StatBox.Render(
-		m.styles.Muted.Render("WPM") + "\n" +
+		m.styles.Muted.Render(i18n.T("result.wpm")) + "\n" +
 			m.styles.AccentValue.Render(fmt.Sprintf("%.1f", m.metrics.WPM)),
 	)
 	rawBox := m.styles.StatBox.Render(
-		m.styles.Muted.Render("Raw WPM") + "\n" +
+		m.styles.Muted.Render(i18n.T("result.raw_wpm")) + "\n" +
 			m.styles.Value.Render(fmt.Sprintf("%.1f", m.metrics.RawWPM)),
 	)
 	accBox := m.styles.StatBox.Render(
-		m.styles.Muted.Render("Accuracy") + "\n" +
+		m.styles.Muted.Render(i18n.T("result.accuracy")) + "\n" +
 			m.styles.Value.Render(fmt.Sprintf("%.1f%%", m.metrics.Accuracy)),
 	)
 	b.WriteString(lipgloss.JoinHorizontal(lipgloss.Top, wpmBox, "  ", rawBox, "  ", accBox))
 	b.WriteString("\n\n")
 
-	b.WriteString(m.styles.Label.Render("Language"))
+	b.WriteString(m.styles.Label.Render(i18n.T("result.language")))
 	b.WriteString(m.styles.Value.Render(content.LanguageName(m.cfg.Language)))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("Mode"))
+	b.WriteString(m.styles.Label.Render(i18n.T("result.mode")))
 	b.WriteString(m.styles.Value.Render(m.cfg.ModeLabel()))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("Duration"))
+	b.WriteString(m.styles.Label.Render(i18n.T("result.duration")))
 	b.WriteString(m.styles.Value.Render(fmt.Sprintf("%.1fs", m.metrics.Elapsed.Seconds())))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("True Character"))
+	b.WriteString(m.styles.Label.Render(i18n.T("result.correct_chars")))
 	b.WriteString(m.styles.Value.Render(fmt.Sprintf("%d", m.metrics.CorrectChars)))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("Error"))
+	b.WriteString(m.styles.Label.Render(i18n.T("result.errors")))
 	b.WriteString(m.styles.Value.Render(fmt.Sprintf("%d", m.metrics.TotalErrors)))
 	b.WriteString("\n\n")
 
-	b.WriteString(m.styles.Hint.Render("[Tab / Enter] Repeat  ·  [Esc / m] Menu  ·  [q] Quit"))
+	b.WriteString(m.styles.Hint.Render(i18n.T("result.hint")))
 
 	panel := m.styles.Frame.Padding(1, 3).Render(b.String())
 	if m.width > 0 && m.height > 0 {
