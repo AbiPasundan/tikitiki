@@ -6,6 +6,7 @@ import (
 	"github.com/AbiPasundan/tikitiki/internal/config"
 	"github.com/AbiPasundan/tikitiki/internal/content"
 	"github.com/AbiPasundan/tikitiki/internal/engine"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 )
 
 // TestConfig configures a single typing test run.
@@ -17,18 +18,18 @@ type TestConfig struct {
 	AutoIndent bool
 }
 
-// ModeLabel returns a short display label for the test mode (e.g. "30s", "25 word", "Snippet").
+// ModeLabel returns a short display label for the test mode (e.g. "30s", "25 words", "Snippet").
 func (c TestConfig) ModeLabel() string {
 	switch c.Mode {
 	case "time":
 		return fmt.Sprintf("%ds", c.TimeSec)
 	case "words":
-		return fmt.Sprintf("%d word", c.WordCount)
+		return i18n.Tf("mode.words", map[string]any{"Count": c.WordCount})
 	case "snippet":
 		if c.TimeSec > 0 {
-			return fmt.Sprintf("Snippet (%ds)", c.TimeSec)
+			return i18n.Tf("mode.snippet_timed", map[string]any{"Seconds": c.TimeSec})
 		}
-		return "Snippet"
+		return i18n.T("mode.snippet")
 	default:
 		return c.Mode
 	}
