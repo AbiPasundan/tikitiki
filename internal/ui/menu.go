@@ -6,6 +6,7 @@ import (
 
 	"github.com/AbiPasundan/tikitiki/internal/config"
 	"github.com/AbiPasundan/tikitiki/internal/content"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	"github.com/AbiPasundan/tikitiki/internal/storage"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -43,7 +44,7 @@ type MenuModel struct {
 	playRow     int // 0=lang, 1=mode, 2=duration/count, 3=start button
 
 	// Settings selection state
-	settingsRow int // 0=theme, 1=auto-indent, 2=default lang, 3=default mode, 4=default val
+	settingsRow int // 0=theme, 1=auto-indent, 2=default lang, 3=default mode, 4=default val, 5=ui lang
 }
 
 // NewMenuModel creates the menu model initialized with config and history summary.
@@ -224,7 +225,7 @@ func (m MenuModel) launchPlayTest() tea.Cmd {
 }
 
 func (m MenuModel) updateSettingsPane(msg tea.KeyMsg) (MenuModel, tea.Cmd) {
-	const maxRow = 4
+	const maxRow = 5
 	switch msg.String() {
 	case "esc":
 		m.focusContent = false
@@ -278,6 +279,9 @@ func (m MenuModel) adjustSetting(delta int) (MenuModel, tea.Cmd) {
 			idx := optionIndex(wordOptions, m.cfg.DefaultWords, 1)
 			m.cfg.DefaultWords = wordOptions[(idx+delta+len(wordOptions))%len(wordOptions)]
 		}
+	case 5: // UI Language
+		m.cfg.UILang = i18n.NextLanguage(m.cfg.UILang, delta)
+		i18n.SetLanguage(m.cfg.UILang)
 	}
 
 	updated := m.cfg
@@ -296,9 +300,9 @@ func (m MenuModel) View() string {
 		contentWidth = maxInt(32, m.width-sidebarWidth-8)
 	}
 
-	paneHeight := 16
+	paneHeight := 18
 	if m.height > 24 {
-		paneHeight = minInt(22, m.height-6)
+		paneHeight = maxInt(18, minInt(22, m.height-6))
 	}
 
 	sidebar := m.renderSidebar(sidebarWidth, paneHeight)
@@ -325,9 +329,9 @@ func (m MenuModel) renderSidebar(width, height int) string {
 		id    navItem
 		label string
 	}{
-		{navHome, "Home"},
-		{navPlay, "Play"},
-		{navSettings, "Settings"},
+		{navHome, i18n.T("nav.home")},
+		{navPlay, i18n.T("nav.play")},
+		{navSettings, i18n.T("nav.settings")},
 	}
 
 	for _, it := range items {
@@ -345,9 +349,9 @@ func (m MenuModel) renderSidebar(width, height int) string {
 		b.WriteString("\n")
 	}
 
-	b.WriteString(m.styles.Hint.Render("↑↓ navigation"))
+	b.WriteString(m.styles.Hint.Render(i18n.T("nav.hint_move")))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Hint.Render("q quit"))
+	b.WriteString(m.styles.Hint.Render(i18n.T("nav.hint_quit")))
 
 	return m.styles.Sidebar.Width(width).Height(height).Render(b.String())
 }
@@ -367,7 +371,7 @@ func (m MenuModel) renderRightPane(width, height int) string {
 
 func (m MenuModel) renderHome() string {
 	var b strings.Builder
-	b.WriteString(m.styles.Title.Render("Welcome!"))
+	b.WriteString(m.styles.Title.Render(i18n.T("home.welcome")))
 	b.WriteString("\n\n")
 
 	pbText := "-"
@@ -380,20 +384,20 @@ func (m MenuModel) renderHome() string {
 		avgText = fmt.Sprintf("%.0f WPM", m.stats.AverageWPM)
 	}
 
-	b.WriteString(m.styles.Label.Render("Personal Best"))
+	b.WriteString(m.styles.Label.Render(i18n.T("home.personal_best")))
 	b.WriteString(m.styles.AccentValue.Render(pbText))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("Average"))
+	b.WriteString(m.styles.Label.Render(i18n.T("home.average")))
 	b.WriteString(m.styles.Value.Render(avgText))
 	b.WriteString("\n")
-	b.WriteString(m.styles.Label.Render("Total test"))
+	b.WriteString(m.styles.Label.Render(i18n.T("home.total_tests")))
 	b.WriteString(m.styles.Value.Render(fmt.Sprintf("%d", m.stats.TotalTests)))
 	b.WriteString("\n\n")
 
-	b.WriteString(m.styles.Subtitle.Render("Last:"))
+	b.WriteString(m.styles.Subtitle.Render(i18n.T("home.last")))
 	b.WriteString("\n")
 	if len(m.stats.Recent) == 0 {
-		b.WriteString(m.styles.Muted.Render("• No test history yet"))
+		b.WriteString(m.styles.Muted.Render(i18n.T("home.no_history")))
 		b.WriteString("\n")
 	} else {
 		limit := minInt(3, len(m.stats.Recent))
@@ -414,21 +418,23 @@ func (m MenuModel) renderHome() string {
 	}.EffectiveConfig()
 
 	b.WriteString("\n")
-	b.WriteString(m.styles.Badge.Render(fmt.Sprintf("[Enter] Quick Start (%s · %s)",
-		content.LanguageName(quick.Language), quick.ModeLabel())))
+	b.WriteString(m.styles.Badge.Render(i18n.Tf("home.quick_start", map[string]any{
+		"Lang": content.LanguageName(quick.Language),
+		"Mode": quick.ModeLabel(),
+	})))
 	return b.String()
 }
 
 func (m MenuModel) renderPlay() string {
 	var b strings.Builder
-	b.WriteString(m.styles.Title.Render("Start new test"))
+	b.WriteString(m.styles.Title.Render(i18n.T("play.title")))
 	b.WriteString("\n\n")
 
 	lang := content.SupportedLanguages[m.playLangIdx]
 
 	// Row 0: Language pills
 	b.WriteString(m.rowPrefix(0, m.focusContent))
-	b.WriteString(m.styles.Label.Width(12).Render("Language"))
+	b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.language")))
 	for i, l := range content.SupportedLanguages {
 		if i == m.playLangIdx {
 			b.WriteString(m.styles.OptionActive.Render(l.Name))
@@ -442,45 +448,47 @@ func (m MenuModel) renderPlay() string {
 
 	if lang.IsCode {
 		b.WriteString("  ")
-		b.WriteString(m.styles.Label.Width(12).Render("Mode"))
-		b.WriteString(m.styles.Badge.Render("Code Snippet (Multi-line)"))
+		b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.mode")))
+		b.WriteString(m.styles.Badge.Render(i18n.T("play.mode_snippet")))
 		b.WriteString("\n\n")
 
-		indentState := "Non Active"
+		indentState := i18n.T("common.inactive")
 		if m.cfg.AutoIndent {
-			indentState = "Active"
+			indentState = i18n.T("common.active")
 		}
 		b.WriteString("  ")
-		b.WriteString(m.styles.Label.Width(12).Render("Auto-Indent"))
+		b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.auto_indent")))
 		b.WriteString(m.styles.Muted.Render(indentState))
 		b.WriteString("\n\n")
 
-		btn := "  [ Start Test ]"
+		btn := i18n.T("play.start_idle")
 		if m.focusContent && m.playRow == 1 {
-			btn = m.styles.OptionActive.Render("▶ Start Test")
+			btn = m.styles.OptionActive.Render(i18n.T("play.start_active"))
 		}
 		b.WriteString(m.rowPrefix(1, m.focusContent))
 		b.WriteString(btn)
 		b.WriteString("\n\n")
 	} else {
-		// Row 1: Mode (time / word)
+		// Row 1: Mode (time / words)
 		b.WriteString(m.rowPrefix(1, m.focusContent))
-		b.WriteString(m.styles.Label.Width(12).Render("Mode"))
+		b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.mode")))
+		timeLbl := i18n.T("play.mode_time")
+		wordsLbl := i18n.T("play.mode_words")
 		if m.playMode == "time" {
-			b.WriteString(m.styles.OptionActive.Render("time"))
+			b.WriteString(m.styles.OptionActive.Render(timeLbl))
 			b.WriteString(" ")
-			b.WriteString(m.styles.OptionIdle.Render("word"))
+			b.WriteString(m.styles.OptionIdle.Render(wordsLbl))
 		} else {
-			b.WriteString(m.styles.OptionIdle.Render("time"))
+			b.WriteString(m.styles.OptionIdle.Render(timeLbl))
 			b.WriteString(" ")
-			b.WriteString(m.styles.OptionActive.Render("word"))
+			b.WriteString(m.styles.OptionActive.Render(wordsLbl))
 		}
 		b.WriteString("\n\n")
 
 		// Row 2: Duration or Word Count
 		if m.playMode == "time" {
 			b.WriteString(m.rowPrefix(2, m.focusContent))
-			b.WriteString(m.styles.Label.Width(12).Render("Durasi"))
+			b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.duration")))
 			for i, sec := range timeOptions {
 				lbl := fmt.Sprintf("%ds", sec)
 				if i == m.playTimeIdx {
@@ -493,9 +501,9 @@ func (m MenuModel) renderPlay() string {
 			}
 		} else {
 			b.WriteString(m.rowPrefix(2, m.focusContent))
-			b.WriteString(m.styles.Label.Width(12).Render("Jumlah"))
+			b.WriteString(m.styles.Label.Width(12).Render(i18n.T("play.word_count")))
 			for i, cnt := range wordOptions {
-				lbl := fmt.Sprintf("%d word", cnt)
+				lbl := i18n.Tf("mode.words", map[string]any{"Count": cnt})
 				if i == m.playWordIdx {
 					b.WriteString(m.styles.OptionActive.Render(lbl))
 					b.WriteString(" ")
@@ -508,9 +516,9 @@ func (m MenuModel) renderPlay() string {
 		b.WriteString("\n\n")
 
 		// Row 3: Start button
-		btn := "  [ Start Test ]"
+		btn := i18n.T("play.start_idle")
 		if m.focusContent && m.playRow == 3 {
-			btn = m.styles.OptionActive.Render("▶ Start Test")
+			btn = m.styles.OptionActive.Render(i18n.T("play.start_active"))
 		}
 		b.WriteString(m.rowPrefix(3, m.focusContent))
 		b.WriteString(btn)
@@ -518,52 +526,53 @@ func (m MenuModel) renderPlay() string {
 	}
 
 	if m.focusContent {
-		b.WriteString(m.styles.Hint.Render("↑↓ line · ←→ change · [Enter/s] start · [Esc] sidebar"))
+		b.WriteString(m.styles.Hint.Render(i18n.T("play.hint_focused")))
 	} else {
-		b.WriteString(m.styles.Hint.Render("[Enter / →] set test mode"))
+		b.WriteString(m.styles.Hint.Render(i18n.T("play.hint_unfocused")))
 	}
 	return b.String()
 }
 
 func (m MenuModel) renderSettings() string {
 	var b strings.Builder
-	b.WriteString(m.styles.Title.Render("Settings"))
+	b.WriteString(m.styles.Title.Render(i18n.T("settings.title")))
 	b.WriteString("\n\n")
 
-	indentStr := "Non Active"
+	indentStr := i18n.T("common.inactive")
 	if m.cfg.AutoIndent {
-		indentStr = "Active"
+		indentStr = i18n.T("common.active")
 	}
-	defModeStr := "time"
+	defModeStr := i18n.T("play.mode_time")
 	defValStr := fmt.Sprintf("%ds", m.cfg.DefaultTime)
 	if m.cfg.DefaultMode == "words" {
-		defModeStr = "word"
-		defValStr = fmt.Sprintf("%d word", m.cfg.DefaultWords)
+		defModeStr = i18n.T("play.mode_words")
+		defValStr = i18n.Tf("mode.words", map[string]any{"Count": m.cfg.DefaultWords})
 	}
 
 	rows := []struct {
 		label string
 		val   string
 	}{
-		{"Tema", string(m.cfg.Theme)},
-		{"Auto-Indent", indentStr},
-		{"Default Language", content.LanguageName(m.cfg.DefaultLang)},
-		{"Default Mode", defModeStr},
-		{"Default Result", defValStr},
+		{i18n.T("settings.theme"), string(m.cfg.Theme)},
+		{i18n.T("settings.auto_indent"), indentStr},
+		{i18n.T("settings.default_lang"), content.LanguageName(m.cfg.DefaultLang)},
+		{i18n.T("settings.default_mode"), defModeStr},
+		{i18n.T("settings.default_val"), defValStr},
+		{i18n.T("settings.ui_lang"), i18n.LanguageLabel(m.cfg.UILang)},
 	}
 
 	for i, r := range rows {
 		line := m.rowPrefix(i, m.focusContent) +
-			m.styles.Label.Width(16).Render(r.label) +
+			m.styles.Label.Width(18).Render(r.label) +
 			m.styles.OptionActive.Render(r.val)
 		b.WriteString(line)
 		b.WriteString("\n\n")
 	}
 
 	if m.focusContent {
-		b.WriteString(m.styles.Hint.Render("↑↓ choose · ←→/Enter to change · [Esc] sidebar"))
+		b.WriteString(m.styles.Hint.Render(i18n.T("settings.hint_focused")))
 	} else {
-		b.WriteString(m.styles.Hint.Render("[Enter / →] change settings"))
+		b.WriteString(m.styles.Hint.Render(i18n.T("settings.hint_unfocused")))
 	}
 	return b.String()
 }
