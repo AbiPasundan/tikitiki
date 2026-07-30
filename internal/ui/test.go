@@ -7,6 +7,7 @@ import (
 
 	"github.com/AbiPasundan/tikitiki/internal/content"
 	"github.com/AbiPasundan/tikitiki/internal/engine"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
@@ -174,7 +175,8 @@ func (m TestModel) typeRune(r rune) (TestModel, tea.Cmd) {
 // View renders the header metrics, wrapped target text, and footer shortcuts.
 func (m TestModel) View() string {
 	if m.errMsg != "" {
-		msg := m.styles.CharIncorrect.Render("Error: "+m.errMsg) + "\n\n" + m.styles.Hint.Render("[Esc] Back to Menu")
+		msg := m.styles.CharIncorrect.Render(i18n.Tf("test.error_prefix", map[string]any{"Err": m.errMsg})) +
+			"\n\n" + m.styles.Hint.Render(i18n.T("test.back_to_menu"))
 		if m.width > 0 && m.height > 0 {
 			return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, msg)
 		}
@@ -217,11 +219,11 @@ func (m TestModel) View() string {
 	}
 	textBlock := m.renderTarget(innerWidth, maxLines)
 
-	statusHint := "[Tab] Repeat  ·  [Esc] Menu  ·  [Ctrl+C] Quit"
+	statusHint := i18n.T("test.hint_default")
 	if !m.session.HasStarted() {
-		statusHint = "Start typing to run the timer  ·  " + statusHint
+		statusHint = i18n.Tf("test.hint_before_start", map[string]any{"Hint": statusHint})
 	} else if !m.session.AutoIndent && m.cfg.Mode == "snippet" {
-		statusHint = "[Tab] Indent/Repeat  ·  [Ctrl+R] Repeat  ·  [Esc] Menu"
+		statusHint = i18n.T("test.hint_manual_indent")
 	}
 
 	var body strings.Builder
