@@ -1,10 +1,12 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/AbiPasundan/tikitiki/internal/config"
 	"github.com/AbiPasundan/tikitiki/internal/engine"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	"github.com/AbiPasundan/tikitiki/internal/ui"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -76,5 +78,47 @@ func TestDirectLaunchSkipsMenu(t *testing.T) {
 	}
 	if m.lastTest.Mode != "snippet" {
 		t.Fatalf("expected go language to resolve to snippet mode, got %q", m.lastTest.Mode)
+	}
+}
+
+func TestUILanguageSwitchPersistsAndRenders(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Cleanup(func() { i18n.SetLanguage(i18n.LangEN) })
+
+	cfg := config.DefaultConfig()
+	m := NewModel(cfg, nil)
+	if !strings.Contains(m.View(), "Welcome!") {
+		t.Fatalf("expected English Home view by default, got:\n%s", m.View())
+	}
+
+	// Navigate down twice to Settings, then press Enter to focus content.
+	for range 2 {
+		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m = updated.(Model)
+	}
+	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m = updated.(Model)
+
+	// Move down 5 rows to UI Language (row index 5) and toggle with Right arrow.
+	for range 5 {
+		updated, _ = m.Update(tea.KeyMsg{Type: tea.KeyDown})
+		m = updated.(Model)
+	}
+	updated, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRight})
+	m = updated.(Model)
+	if cmd == nil {
+		t.Fatalf("expected ConfigUpdatedMsg command when toggling UI language")
+	}
+	updated, _ = m.Update(cmd())
+	m = updated.(Model)
+
+	if m.cfg.UILang != "id" {
+		t.Fatalf("expected UILang 'id', got %q", m.cfg.UILang)
+	}
+	if !strings.Contains(m.View(), "Bahasa UI") || !strings.Contains(m.View(), "Pengaturan") {
+		t.Fatalf("expected Indonesian Settings view after switch, got:\n%s", m.View())
+	}
+	if saved := config.Load(); saved.UILang != "id" {
+		t.Fatalf("expected persisted UILang 'id', got %q", saved.UILang)
 	}
 }
