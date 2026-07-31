@@ -8,6 +8,7 @@ import (
 	"github.com/AbiPasundan/tikitiki/internal/app"
 	"github.com/AbiPasundan/tikitiki/internal/config"
 	"github.com/AbiPasundan/tikitiki/internal/content"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	"github.com/AbiPasundan/tikitiki/internal/storage"
 	"github.com/AbiPasundan/tikitiki/internal/ui"
 	tea "github.com/charmbracelet/bubbletea"
@@ -34,19 +35,20 @@ func newRootCmd() *cobra.Command {
 		Long:  "TIKITIKI is a fast, distraction-free terminal typing speed test supporting English, Indonesian, Go, Python, and JavaScript.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg := config.Load()
+			i18n.SetLanguage(cfg.UILang)
 
 			langChanged := cmd.Flags().Changed("lang")
 			timeChanged := cmd.Flags().Changed("time")
 			wordsChanged := cmd.Flags().Changed("words")
 
 			if timeChanged && wordsChanged {
-				return fmt.Errorf("--time and --words cannot be used together")
+				return fmt.Errorf("%s", i18n.T("cli.err_time_words_conflict"))
 			}
 			if timeChanged && flagTime <= 0 {
-				return fmt.Errorf("--time must be greater than 0")
+				return fmt.Errorf("%s", i18n.T("cli.err_time_positive"))
 			}
 			if wordsChanged && flagWords <= 0 {
-				return fmt.Errorf("--words must be greater than 0")
+				return fmt.Errorf("%s", i18n.T("cli.err_words_positive"))
 			}
 
 			var directTest *ui.TestConfig
@@ -100,24 +102,33 @@ func newHistoryCmd() *cobra.Command {
 		Use:   "history",
 		Short: "Show saved typing test history and personal best",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg := config.Load()
+			i18n.SetLanguage(cfg.UILang)
+
 			records := storage.Load()
 			if len(records) == 0 {
-				fmt.Println("Belum ada riwayat tes.")
+				fmt.Println(i18n.T("cli.history_empty"))
 				return nil
 			}
 
 			summary := storage.Summarize(records, limit)
 			if summary.OverallBest != nil {
-				fmt.Printf("Personal Best : %.1f WPM (%s, %s)\n",
-					summary.OverallBest.WPM,
-					content.LanguageName(summary.OverallBest.Language),
-					summary.OverallBest.Mode)
+				fmt.Println(i18n.Tf("cli.history_best", map[string]any{
+					"WPM":  fmt.Sprintf("%.1f", summary.OverallBest.WPM),
+					"Lang": content.LanguageName(summary.OverallBest.Language),
+					"Mode": summary.OverallBest.Mode,
+				}))
 			}
-			fmt.Printf("Rata-rata     : %.1f WPM\n", summary.AverageWPM)
-			fmt.Printf("Total Tes     : %d\n\n", summary.TotalTests)
+			fmt.Println(i18n.Tf("cli.history_avg", map[string]any{
+				"WPM": fmt.Sprintf("%.1f", summary.AverageWPM),
+			}))
+			fmt.Println(i18n.Tf("cli.history_total", map[string]any{
+				"Count": summary.TotalTests,
+			}))
+			fmt.Println()
 
 			tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-			fmt.Fprintln(tw, "TANGGAL\tBAHASA\tMODE\tWPM\tRAW\tAKURASI\tERROR")
+			fmt.Fprintln(tw, i18n.T("cli.history_header"))
 			for _, r := range summary.Recent {
 				fmt.Fprintf(tw, "%s\t%s\t%s\t%.1f\t%.1f\t%.1f%%\t%d\n",
 					r.Timestamp.Local().Format("2006-01-02 15:04"),
