@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/AbiPasundan/tikitiki/internal/config"
+	"github.com/AbiPasundan/tikitiki/internal/i18n"
 	"github.com/AbiPasundan/tikitiki/internal/storage"
 	"github.com/AbiPasundan/tikitiki/internal/ui"
 	tea "github.com/charmbracelet/bubbletea"
@@ -34,6 +35,7 @@ type Model struct {
 // NewModel creates the root application model. If directTest is non-nil, the app
 // skips the menu and launches directly into the typing test screen.
 func NewModel(cfg config.Config, directTest *ui.TestConfig) Model {
+	i18n.SetLanguage(cfg.UILang)
 	styles := ui.NewStyles(cfg.Theme)
 	records := storage.Load()
 	menu := ui.NewMenuModel(cfg, records, styles)
@@ -72,6 +74,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ui.ConfigUpdatedMsg:
 		m.cfg = msg.Config
+		i18n.SetLanguage(m.cfg.UILang)
 		m.styles = ui.NewStyles(m.cfg.Theme)
 		m.menu.SetStyles(m.styles)
 		_ = config.Save(m.cfg)
